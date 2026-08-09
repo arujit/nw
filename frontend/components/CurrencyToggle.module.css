@@ -1,0 +1,33 @@
+.toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--surface);
+  padding: 3px;
+  gap: 2px;
+}
+
+.option,
+.active {
+  border: none;
+  background: transparent;
+  padding: 6px 15px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.option:hover {
+  color: var(--text);
+}
+
+.active {
+  background: var(--accent);
+  color: #fdfbf5;
+  box-shadow: 0 4px 10px -5px rgba(15, 92, 70, 0.8);
+}

@@ -1,0 +1,24 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "${FLASK_PORT:-5000}:5000"
+    volumes:
+      - "${NW_DB_PATH:-./.db}:/app/db"
+    environment:
+      - FLASK_ENV=production
+      - NW_DB_PATH=/app/db
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # NEXT_PUBLIC_* is inlined at build time, so it must be a build arg;
+        # a runtime env alone is ignored by the compiled Next.js bundle.
+        NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-http://localhost:5000}"
+    ports:
+      - "${NEXT_PORT:-3000}:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:5000}
+    depends_on:
+      - backend

@@ -1,0 +1,86 @@
+.backLink {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.entryHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.entryLabel {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.entryTime {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.entryActions {
+  display: flex;
+  gap: 8px;
+}
+
+.entryStats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 16px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.categoryBlock {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.categoryName {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.acctTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.acctTable td {
+  padding: 4px 0;
+  font-size: 14px;
+  vertical-align: top;
+}
+
+.acctType {
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.acctBalance {
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+}

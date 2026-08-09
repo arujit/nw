@@ -1,0 +1,72 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.ranges {
+  display: inline-flex;
+  gap: 2px;
+  background: rgba(219, 235, 226, 0.5);
+  border: 1px solid var(--border);
+  padding: 3px;
+  border-radius: var(--radius-pill);
+}
+
+:global([data-theme="dark"]) .ranges {
+  background: rgba(53, 185, 138, 0.08);
+}
+
+.range,
+.rangeActive {
+  border: none;
+  background: transparent;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.range:hover {
+  color: var(--text);
+}
+
+.rangeActive {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(50, 38, 20, 0.12);
+}
+
+.tooltip {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 13px;
+  box-shadow: var(--shadow-lg);
+}
+
+.tooltipDate {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.tooltipValue {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltipEstimated {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8a6216;
+}

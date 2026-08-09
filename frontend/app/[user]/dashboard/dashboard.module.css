@@ -1,0 +1,95 @@
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+/* Compact KPI strip replacing the three oversized growth cards.
+   Fixed 4-up on desktop so 7 tiles wrap onto two lines (4 + 3) and each
+   tile is wide enough that the net-worth value never truncates. */
+.kpiStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .kpiStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .kpiStrip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ribbonWrap {
+  margin-top: 16px;
+}
+
+/* Main composition bento: trend + allocation side by side on wide screens */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 22px;
+  margin-top: 12px;
+}
+
+.spanTrend {
+  grid-column: span 7;
+  min-width: 0;
+}
+
+.spanAlloc {
+  grid-column: span 5;
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .spanTrend,
+  .spanAlloc {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Insight cards + goal */
+.insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 22px;
+  margin-top: 12px;
+}
+
+/* Staggered entrance, reusing the global riseIn keyframe */
+.kpiStrip > *,
+.bento > *,
+.insights > *,
+.ribbonWrap > * {
+  animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bento > *:nth-child(2),
+.insights > *:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.insights > *:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.insights > *:nth-child(4) {
+  animation-delay: 0.21s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpiStrip > *,
+  .bento > *,
+  .insights > *,
+  .ribbonWrap > * {
+    animation: none;
+  }
+}

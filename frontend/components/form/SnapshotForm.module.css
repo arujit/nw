@@ -1,0 +1,310 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.metaRow {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.input {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+  width: 100%;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.input:disabled {
+  background: var(--surface-hover);
+  color: var(--text-muted);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.error {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.catHeader {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.collapseBtn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  width: 34px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.collapseBtn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.chevron {
+  display: inline-block;
+  font-size: 13px;
+  transition: transform 0.18s ease;
+}
+
+.chevronCollapsed {
+  transform: rotate(-90deg);
+}
+
+.catTotal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.catTotalLabel {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.catTotalValue {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.removeCat {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--danger);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.accountsHead {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.4fr 1.6fr 32px;
+  gap: 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 0 2px 6px;
+}
+
+.accountRow {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.4fr 1.6fr 32px;
+  gap: 10px;
+  align-items: start;
+  padding: 8px 0;
+}
+
+.acctField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.convert {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.radioGroup {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-top: 9px;
+  flex-wrap: wrap;
+}
+
+.radioLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.removeAcct {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  cursor: pointer;
+  padding-top: 9px;
+}
+
+.removeAcct:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.addAcct {
+  margin-top: 12px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .accountsHead {
+    display: none;
+  }
+  .accountRow {
+    grid-template-columns: 1fr;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .catHeader {
+    flex-wrap: wrap;
+  }
+  .catTotal {
+    align-items: flex-start;
+  }
+}
+
+.rowActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.carryCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
+}
+
+.carryText {
+  flex: 1;
+  min-width: 240px;
+}
+
+.carryTitle {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+
+.carryHint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.carryActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.previewCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--accent-soft);
+  border-color: var(--border-strong);
+}
+
+.previewLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.previewValue {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.previewBreakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  text-align: right;
+}
+
+.asset {
+  color: var(--success);
+}
+
+.liability {
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Visible keyboard focus rings on interactive controls. */
+.collapseBtn:focus-visible,
+.removeCat:focus-visible,
+.removeAcct:focus-visible,
+.addAcct:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
