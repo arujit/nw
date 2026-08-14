@@ -4,11 +4,26 @@ export type Currency = "INR" | "USD";
 export type AccountType = "asset" | "liability";
 export type FxSource = "frankfurter" | "open.er-api" | "cached";
 
+// Optional per-scheme detail for mutual-fund accounts imported from a CAS.
+// `balance` on the account remains the source of truth for net-worth math;
+// this block is display-only. Folio is masked (e.g. "****1234").
+export interface MfHolding {
+  amfi_code: string;
+  isin?: string | null;
+  folio?: string | null;
+  units: number;
+  nav: number;
+  nav_date?: string | null;
+  cost?: number | null;
+  scheme_type?: string | null;
+}
+
 export interface Account {
   name: string;
   balance: number;
   currency: Currency;
   type: AccountType;
+  holding?: MfHolding;
 }
 
 export interface Category {

@@ -4,10 +4,8 @@ from datetime import date
 
 from flask import Blueprint, jsonify, request
 
-from .. import analytics, db_io, fx_service, validators
+from .. import analytics, db_io, fx_service, snapshot_service, validators
 from ..errors import error_response, validation_error
-from ..ids import new_entry_id
-from ..util import now_iso
 from .guards import validate_path_and_query
 
 bp = Blueprint("snapshots", __name__)
@@ -44,27 +42,11 @@ def create_snapshot(user: str):
     snapshot_date = payload.get("date") or date.today().isoformat()
 
     try:
-        fx = fx_service.get_rate(snapshot_date, user=user)
+        entry = snapshot_service.create_snapshot_entry(
+            user, snapshot_date, payload.get("label", ""), payload["categories"]
+        )
     except fx_service.FxUnavailable:
         return error_response("FX rate unavailable and no cached rate found", 503)
-
-    categories = payload["categories"]
-    summary = analytics.compute_summary(categories, fx["usd_to_inr"])
-
-    entry = {
-        "entry_id": new_entry_id(),
-        "timestamp": now_iso(),
-        "label": payload.get("label", ""),
-        "fx": fx,
-        "categories": categories,
-        "summary": summary,
-    }
-
-    date_file = db_io.read_date_file(user, snapshot_date)
-    if date_file is None:
-        date_file = {"user": user, "date": snapshot_date, "entries": []}
-    date_file["entries"].append(entry)
-    db_io.write_date_file(user, snapshot_date, date_file)
 
     return jsonify(entry), 201
 

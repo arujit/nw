@@ -17,12 +17,16 @@ def create_app() -> Flask:
     frontend_origin = os.environ.get("FRONTEND_ORIGIN", "http://localhost:3000")
     CORS(app, resources={r"/api/*": {"origins": frontend_origin}})
 
+    # Bound upload size for the CAS import endpoint (10 MB).
+    app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+
     from .routes.analytics_routes import bp as analytics_bp
     from .routes.fx import bp as fx_bp
+    from .routes.mf import bp as mf_bp
     from .routes.snapshots import bp as snapshots_bp
     from .routes.users import bp as users_bp
 
-    for blueprint in (users_bp, snapshots_bp, analytics_bp, fx_bp):
+    for blueprint in (users_bp, snapshots_bp, analytics_bp, fx_bp, mf_bp):
         app.register_blueprint(blueprint, url_prefix="/api")
 
     @app.errorhandler(HTTPException)
