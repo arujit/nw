@@ -3,6 +3,7 @@
 
 import type {
   AllocationResponse,
+  AttributionResponse,
   Currency,
   DateFile,
   Entry,
@@ -184,6 +185,17 @@ export function getXirr(
 ): Promise<XirrResponse> {
   return request<XirrResponse>(
     `/api/users/${encodeURIComponent(user)}/analytics/xirr${qs({
+      currency: opts.currency,
+    })}`,
+  );
+}
+
+export function getAttribution(
+  user: string,
+  opts: { currency: Currency },
+): Promise<AttributionResponse> {
+  return request<AttributionResponse>(
+    `/api/users/${encodeURIComponent(user)}/analytics/attribution${qs({
       currency: opts.currency,
     })}`,
   );

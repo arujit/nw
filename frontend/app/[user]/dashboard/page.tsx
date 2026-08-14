@@ -5,12 +5,14 @@ import Link from "next/link";
 import {
   ApiError,
   getAllocation,
+  getAttribution,
   getGrowth,
   getTrend,
   getXirr,
 } from "@/lib/api";
 import type {
   AllocationResponse,
+  AttributionResponse,
   GrowthResponse,
   TrendResponse,
   XirrResponse,
@@ -20,10 +22,14 @@ import { formatMoney, formatPct } from "@/lib/format";
 import TrendChart from "@/components/charts/TrendChart";
 import AllocationChart from "@/components/charts/AllocationChart";
 import AssetClassChart from "@/components/charts/AssetClassChart";
+import AllocationDriftChart from "@/components/charts/AllocationDriftChart";
 import XirrCard from "@/components/charts/XirrCard";
 import StatTile, { type StatTileProps } from "@/components/StatTile";
 import CurrencyExposure from "@/components/analytics/CurrencyExposure";
 import AssetsLiabilities from "@/components/analytics/AssetsLiabilities";
+import AttributionCard from "@/components/analytics/AttributionCard";
+import LiquidityCard from "@/components/analytics/LiquidityCard";
+import TargetAllocationCard from "@/components/analytics/TargetAllocationCard";
 import Concentration from "@/components/analytics/Concentration";
 import MilestoneRibbon from "@/components/analytics/MilestoneRibbon";
 import { debtRatio } from "@/components/analytics/compute";
@@ -63,6 +69,9 @@ export default function DashboardPage({
   const [allocation, setAllocation] = useState<AllocationResponse | null>(null);
   const [growth, setGrowth] = useState<GrowthResponse | null>(null);
   const [xirr, setXirr] = useState<XirrResponse | null>(null);
+  const [attribution, setAttribution] = useState<AttributionResponse | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [empty, setEmpty] = useState(false);
@@ -72,14 +81,16 @@ export default function DashboardPage({
     setError(null);
     setEmpty(false);
     try {
-      const [trendRes, growthRes, xirrRes] = await Promise.all([
+      const [trendRes, growthRes, xirrRes, attributionRes] = await Promise.all([
         getTrend(user, { currency }),
         getGrowth(user, { currency }),
         getXirr(user, { currency }),
+        getAttribution(user, { currency }),
       ]);
       setTrend(trendRes);
       setGrowth(growthRes);
       setXirr(xirrRes);
+      setAttribution(attributionRes);
 
       if (!trendRes.series || trendRes.series.length === 0) {
         setEmpty(true);
@@ -267,6 +278,24 @@ export default function DashboardPage({
           </div>
 
           <div className="sectionLabel">
+            Allocation over time <span>drift &amp; targets</span>
+          </div>
+          <div className={styles.bento}>
+            <div className={`card ${styles.spanTrend}`}>
+              <AllocationDriftChart user={user} currency={currency} />
+            </div>
+            {allocation && (
+              <div className={`card ${styles.spanAlloc}`}>
+                <TargetAllocationCard
+                  user={user}
+                  currency={currency}
+                  allocation={allocation}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="sectionLabel">
             Insights <span>single-snapshot analytics</span>
           </div>
           <div className={styles.insights}>
@@ -289,6 +318,19 @@ export default function DashboardPage({
             {allocation && (
               <div className="card">
                 <Concentration allocation={allocation} currency={currency} />
+              </div>
+            )}
+            {allocation && (
+              <div className="card">
+                <LiquidityCard allocation={allocation} currency={currency} />
+              </div>
+            )}
+            {attribution && (
+              <div className="card">
+                <AttributionCard
+                  attribution={attribution}
+                  currency={currency}
+                />
               </div>
             )}
             {allocation && (

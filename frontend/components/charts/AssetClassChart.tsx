@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { AllocationResponse, Currency } from "@/lib/types";
 import { formatMoney } from "@/lib/format";
-import { assetClassLabel } from "@/lib/assetClass";
+import { assetClassColor, assetClassLabel } from "@/lib/assetClass";
 import { useChartColors } from "@/components/ThemeProvider";
 import styles from "./AllocationChart.module.css";
 
@@ -88,6 +88,11 @@ export default function AssetClassChart({
   const slices: Slice[] = drill ? drillAccounts : classSlices;
   const total = slices.reduce((sum, s) => sum + s.value, 0);
 
+  // Class slices use the stable per-class color; drilled account slices are
+  // positional within the class.
+  const sliceColor = (s: Slice, i: number) =>
+    drill ? COLORS[i % COLORS.length] : assetClassColor(s.key, COLORS);
+
   return (
     <div>
       <div className={styles.header}>
@@ -130,7 +135,7 @@ export default function AssetClassChart({
                 {slices.map((s, i) => (
                   <Cell
                     key={s.key}
-                    fill={COLORS[i % COLORS.length]}
+                    fill={sliceColor(s, i)}
                     cursor={drill ? "default" : "pointer"}
                   />
                 ))}
@@ -154,7 +159,7 @@ export default function AssetClassChart({
               >
                 <span
                   className={styles.swatch}
-                  style={{ background: COLORS[i % COLORS.length] }}
+                  style={{ background: sliceColor(s, i) }}
                 />
                 <span className={styles.legendName}>{s.name}</span>
                 <span className={styles.legendValue}>

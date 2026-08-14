@@ -154,6 +154,17 @@ export interface XirrResponse {
   by_category: XirrItem[];
 }
 
+export interface AttributionResponse {
+  currency: Currency;
+  from_date: string | null;
+  start_net_worth: number | null;
+  end_net_worth: number | null;
+  net_change: number | null;
+  contributions: number | null;
+  market_gain: number | null;
+  market_gain_pct: number | null;
+}
+
 export interface FxRate {
   usd_to_inr: number;
   source: FxSource;

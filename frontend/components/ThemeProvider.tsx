@@ -96,15 +96,17 @@ const LIGHT_CHART: ChartColors = {
   line: "#0f5c46",
   dotBg: "#fffdf8",
   cursor: "#d8cdb8",
+  // Distinct hue per entry — no two share a family: green, gold, purple, coral,
+  // blue, pink, cyan, lime.
   pie: [
     "#0f5c46",
-    "#2f9e8f",
     "#c69749",
-    "#c0603a",
     "#7d5a8c",
+    "#c0603a",
     "#4a7fa5",
-    "#8aa06b",
-    "#b0812f",
+    "#b1628f",
+    "#2f8f9e",
+    "#9aa03f",
   ],
 };
 
@@ -114,15 +116,17 @@ const DARK_CHART: ChartColors = {
   line: "#35b98a",
   dotBg: "#1c1b16",
   cursor: "#3b3729",
+  // Distinct hue per entry — no two share a family: green, gold, purple, coral,
+  // blue, pink, cyan, lime.
   pie: [
     "#35b98a",
-    "#4fb0a3",
     "#d4a24a",
-    "#e07a5f",
     "#9a7cb0",
+    "#e07a5f",
     "#6f9fc4",
-    "#9db97e",
-    "#c8933a",
+    "#d888b6",
+    "#4bc3d6",
+    "#c3cf5e",
   ],
 };
 

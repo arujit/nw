@@ -28,6 +28,36 @@ export function assetClassLabel(key: string): string {
   return (ASSET_CLASS_LABELS as Record<string, string>)[key] ?? key;
 }
 
+// Stable palette slot per asset class so the same class keeps one color across
+// every chart (donut, drift, trend). Pass the theme's `pie` array.
+const ASSET_CLASS_SLOT: Record<AssetClass, number> = {
+  cash: 0,
+  equity: 1,
+  debt: 2,
+  real_estate: 3,
+  liability: 4,
+  crypto: 5,
+  commodities: 6,
+};
+
+export function assetClassColor(key: string, pie: string[]): string {
+  const slot = ASSET_CLASS_SLOT[key as AssetClass] ?? 0;
+  return pie[slot % pie.length];
+}
+
+// Asset classes that can be sold/accessed quickly. Real estate and debt
+// instruments (EPF/PPF/NPS, bonds, receivables) are treated as illiquid.
+export const LIQUID_CLASSES: Set<string> = new Set([
+  "cash",
+  "equity",
+  "crypto",
+  "commodities",
+]);
+
+export function isLiquidClass(assetClass: string): boolean {
+  return LIQUID_CLASSES.has(assetClass);
+}
+
 // Ordered rules; first keyword match wins. Mirrors backend _RULES.
 const RULES: [AssetClass, string[]][] = [
   ["crypto", ["crypto", "bitcoin", "btc", "ether", "eth", "coin", "solana"]],

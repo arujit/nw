@@ -21,7 +21,7 @@ import type {
 } from "@/lib/types";
 import { getGroupedTrend } from "@/lib/api";
 import { formatCompact, formatDate, formatMoney } from "@/lib/format";
-import { assetClassLabel } from "@/lib/assetClass";
+import { assetClassColor, assetClassLabel } from "@/lib/assetClass";
 import { useChartColors } from "@/components/ThemeProvider";
 import styles from "./TrendChart.module.css";
 
@@ -191,6 +191,12 @@ export default function TrendChart({
   const groupedReady =
     showGrouped && grouped && grouped.keys.length > 0 && groupedFiltered.length > 0;
 
+  // Stable per-class color in asset-class mode; positional for categories.
+  const groupColor = (key: string, i: number) =>
+    breakdown === "asset_class"
+      ? assetClassColor(key, colors.pie)
+      : colors.pie[i % colors.pie.length];
+
   return (
     <div>
       <div className={styles.header}>
@@ -329,7 +335,7 @@ export default function TrendChart({
                     type="monotone"
                     dataKey={key}
                     name={key}
-                    stroke={colors.pie[i % colors.pie.length]}
+                    stroke={groupColor(key, i)}
                     strokeWidth={2}
                     dot={false}
                     isAnimationActive={false}
@@ -342,7 +348,7 @@ export default function TrendChart({
                 <span key={key} className={styles.legendItem}>
                   <span
                     className={styles.groupedSwatch}
-                    style={{ background: colors.pie[i % colors.pie.length] }}
+                    style={{ background: groupColor(key, i) }}
                   />
                   {keyLabel(key, breakdown)}
                 </span>

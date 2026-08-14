@@ -452,3 +452,62 @@ def xirr_metrics(date_files: list[dict[str, Any]], base: str = "INR") -> dict[st
         result[out_key] = rows
 
     return result
+
+
+def attribution_metrics(
+    date_files: list[dict[str, Any]], base: str = "INR"
+) -> dict[str, Any]:
+    """Split all-time net-worth change into deposits vs market gain.
+
+    ``net_change = end - start`` decomposes into ``contributions`` (net external
+    flows recorded after the first snapshot) plus ``market_gain`` (the residual
+    attributable to market movement). ``market_gain_pct`` expresses the gain
+    against the capital actually at work (start value + contributions).
+    """
+    dated: list[tuple[date, dict[str, Any]]] = []
+    for date_file in date_files:
+        if not date_file.get("entries"):
+            continue
+        dated.append(
+            (date.fromisoformat(date_file["date"]), end_of_day_entry(date_file))
+        )
+    dated.sort(key=lambda p: p[0])
+
+    result: dict[str, Any] = {
+        "from_date": None,
+        "start_net_worth": None,
+        "end_net_worth": None,
+        "net_change": None,
+        "contributions": None,
+        "market_gain": None,
+        "market_gain_pct": None,
+    }
+    if len(dated) < 2:
+        return result
+
+    start_nw = net_worth(dated[0][1], base)
+    end_nw = net_worth(dated[-1][1], base)
+    contributions = 0.0
+    for _, entry in dated[1:]:
+        contributions += sum(
+            _entry_group_contributions(entry, base, "asset_class").values()
+        )
+
+    net_change = end_nw - start_nw
+    market_gain = net_change - contributions
+    invested = start_nw + contributions
+
+    result.update(
+        {
+            "from_date": dated[0][0].isoformat(),
+            "start_net_worth": round(start_nw, 2),
+            "end_net_worth": round(end_nw, 2),
+            "net_change": round(net_change, 2),
+            "contributions": round(contributions, 2),
+            "market_gain": round(market_gain, 2),
+            "market_gain_pct": round(market_gain / invested * 100, 2)
+            if invested > 0
+            else None,
+        }
+    )
+    return result
