@@ -81,16 +81,6 @@ def _validate_account(account: object, prefix: str) -> dict[str, str]:
     if acc_type not in ACCOUNT_TYPES:
         fields[f"{prefix}.type"] = "must be one of asset, liability"
 
-    # Optional net external cash flow since the previous snapshot (spec: XIRR).
-    # May be negative (withdrawal); absent/None defaults to 0 downstream.
-    contribution = account.get("contribution")
-    if contribution is not None and (
-        isinstance(contribution, bool)
-        or not isinstance(contribution, (int, float))
-        or not math.isfinite(contribution)
-    ):
-        fields[f"{prefix}.contribution"] = "must be a finite number"
-
     return fields
 
 

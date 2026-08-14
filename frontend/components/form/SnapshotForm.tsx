@@ -32,8 +32,6 @@ interface AccountDraft {
   balance: string;
   currency: Currency;
   type: "asset" | "liability";
-  // Net external deposit/withdrawal since the previous snapshot (optional).
-  contribution: string;
 }
 
 interface CategoryDraft {
@@ -86,7 +84,6 @@ function blankAccount(): AccountDraft {
     balance: "",
     currency: "INR",
     type: "asset",
-    contribution: "",
   };
 }
 
@@ -120,10 +117,6 @@ function draftFromCategories(categories: Category[]): CategoryDraft[] {
         balance: String(a.balance),
         currency: a.currency,
         type: a.type,
-        contribution:
-          a.contribution === undefined || a.contribution === null
-            ? ""
-            : String(a.contribution),
       })),
     };
   });
@@ -353,14 +346,6 @@ export default function SnapshotForm({
           errs[`acct-${acct.id}-balance`] =
             "Use a positive number; the 'liability' type handles the sign.";
         }
-        // Contribution is optional, but if present must be a number
-        // (negatives allowed for withdrawals).
-        if (
-          acct.contribution.trim() !== "" &&
-          !Number.isFinite(parseFloat(acct.contribution))
-        ) {
-          errs[`acct-${acct.id}-contribution`] = "Enter a number.";
-        }
       });
     });
     setErrors(errs);
@@ -372,10 +357,7 @@ export default function SnapshotForm({
             errs[`cat-${c.id}`] ||
             errs[`cat-${c.id}-accts`] ||
             c.accounts.some(
-              (a) =>
-                errs[`acct-${a.id}-name`] ||
-                errs[`acct-${a.id}-balance`] ||
-                errs[`acct-${a.id}-contribution`],
+              (a) => errs[`acct-${a.id}-name`] || errs[`acct-${a.id}-balance`],
             );
           return hasError && c.collapsed ? { ...c, collapsed: false } : c;
         }),
@@ -392,19 +374,12 @@ export default function SnapshotForm({
     const payloadCategories: Category[] = categories.map((cat) => ({
       name: cat.name.trim(),
       asset_class: cat.assetClass,
-      accounts: cat.accounts.map<Account>((acct) => {
-        const account: Account = {
-          name: acct.name.trim(),
-          balance: parseFloat(acct.balance),
-          currency: acct.currency,
-          type: acct.type,
-        };
-        const contribution = parseFloat(acct.contribution);
-        if (acct.contribution.trim() !== "" && Number.isFinite(contribution)) {
-          account.contribution = contribution;
-        }
-        return account;
-      }),
+      accounts: cat.accounts.map<Account>((acct) => ({
+        name: acct.name.trim(),
+        balance: parseFloat(acct.balance),
+        currency: acct.currency,
+        type: acct.type,
+      })),
     }));
 
     setSubmitting(true);
@@ -608,7 +583,6 @@ export default function SnapshotForm({
                 <div className={styles.accountsHead}>
                   <span>Account</span>
                   <span>Balance</span>
-                  <span>Contribution</span>
                   <span>Currency</span>
                   <span>Type</span>
                   <span />
@@ -669,24 +643,6 @@ export default function SnapshotForm({
                             className={styles.error}
                           >
                             {errors[`acct-${acct.id}-balance`]}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className={styles.acctField}>
-                        <MoneyInput
-                          id={`contrib-${acct.id}`}
-                          value={acct.contribution}
-                          currency={acct.currency}
-                          placeholder="0"
-                          invalid={!!errors[`acct-${acct.id}-contribution`]}
-                          onChange={(raw) =>
-                            updateAccount(cat.id, acct.id, { contribution: raw })
-                          }
-                        />
-                        {errors[`acct-${acct.id}-contribution`] && (
-                          <span className={styles.error}>
-                            {errors[`acct-${acct.id}-contribution`]}
                           </span>
                         )}
                       </div>

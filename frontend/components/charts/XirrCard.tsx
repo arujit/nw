@@ -81,8 +81,8 @@ export default function XirrCard({ xirr }: { xirr: XirrResponse }) {
             </p>
           )}
           <p className={styles.hint}>
-            Money-weighted return; enter per-account contributions on each
-            snapshot to separate deposits from market gains.
+            Annualized from the change in your net worth over the tracked
+            period.
           </p>
         </>
       )}

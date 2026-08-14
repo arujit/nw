@@ -97,16 +97,3 @@ def xirr(user: str):
     date_files = db_io.read_all_date_files(user)
     metrics = analytics.xirr_metrics(date_files, base=currency)
     return jsonify({"currency": currency, **metrics})
-
-
-@bp.get("/users/<user>/analytics/attribution")
-def attribution(user: str):
-    if not db_io.user_exists(user):
-        return error_response("User not found", 404)
-    currency, err = _resolve_currency()
-    if err:
-        return err
-
-    date_files = db_io.read_all_date_files(user)
-    metrics = analytics.attribution_metrics(date_files, base=currency)
-    return jsonify({"currency": currency, **metrics})

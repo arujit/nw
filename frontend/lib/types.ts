@@ -18,8 +18,6 @@ export interface Account {
   balance: number;
   currency: Currency;
   type: AccountType;
-  // Net external cash flow since the previous snapshot (for XIRR). Optional.
-  contribution?: number;
 }
 
 export interface Category {
@@ -152,17 +150,6 @@ export interface XirrResponse {
   from_date: string | null;
   by_asset_class: XirrItem[];
   by_category: XirrItem[];
-}
-
-export interface AttributionResponse {
-  currency: Currency;
-  from_date: string | null;
-  start_net_worth: number | null;
-  end_net_worth: number | null;
-  net_change: number | null;
-  contributions: number | null;
-  market_gain: number | null;
-  market_gain_pct: number | null;
 }
 
 export interface FxRate {

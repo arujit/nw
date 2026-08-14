@@ -269,22 +269,6 @@ def _entry_group_values(
     return out
 
 
-def _entry_group_contributions(
-    entry: dict[str, Any], base: str, group_by: str
-) -> dict[str, float]:
-    """Net external contribution (base currency) per group for one entry."""
-    rate = entry["fx"]["usd_to_inr"]
-    out: dict[str, float] = {}
-    for category in entry["categories"]:
-        key = _group_key(category, group_by)
-        acc = out.get(key, 0.0)
-        for account in category["accounts"]:
-            contribution = account.get("contribution") or 0.0
-            acc += contribution * to_base(account["currency"], base, rate)
-        out[key] = acc
-    return out
-
-
 def net_worth_series_grouped(
     date_files: list[dict[str, Any]], base: str = "INR", group_by: str = "asset_class"
 ) -> dict[str, Any]:
@@ -383,24 +367,20 @@ def xirr(
 def _scope_xirr(
     dated_entries: list[tuple[date, dict[str, Any]]],
     value_fn,
-    contrib_fn,
 ) -> Optional[float]:
-    """XIRR for one scope: initial value out, contributions out, final value in."""
+    """XIRR for one scope from aggregate values: initial value out, final in.
+
+    Without external cash-flow data this is the money-weighted return over the
+    tracked window, which reduces to the annualized growth of the scope's value.
+    """
     if len(dated_entries) < 2:
         return None
     d0, e0 = dated_entries[0]
     v0 = value_fn(e0)
     if v0 <= 0:
         return None
-    flows: list[tuple[date, float]] = [(d0, -v0)]
-    for when, entry in dated_entries[1:-1]:
-        contribution = contrib_fn(entry)
-        if contribution:
-            flows.append((when, -contribution))
     dn, en = dated_entries[-1]
-    # Terminal value in, net of any same-day contribution (not a gain).
-    flows.append((dn, value_fn(en) - contrib_fn(en)))
-    return xirr(flows)
+    return xirr([(d0, -v0), (dn, value_fn(en))])
 
 
 def xirr_metrics(date_files: list[dict[str, Any]], base: str = "INR") -> dict[str, Any]:
@@ -425,13 +405,7 @@ def xirr_metrics(date_files: list[dict[str, Any]], base: str = "INR") -> dict[st
 
     from_date = dated[0][0].isoformat()
     result["from_date"] = from_date
-    result["overall"] = _scope_xirr(
-        dated,
-        value_fn=lambda e: net_worth(e, base),
-        contrib_fn=lambda e: sum(
-            _entry_group_contributions(e, base, "asset_class").values()
-        ),
-    )
+    result["overall"] = _scope_xirr(dated, value_fn=lambda e: net_worth(e, base))
 
     for group_by, out_key in (("asset_class", "by_asset_class"), ("category", "by_category")):
         keys: list[str] = []
@@ -446,68 +420,8 @@ def xirr_metrics(date_files: list[dict[str, Any]], base: str = "INR") -> dict[st
             rate = _scope_xirr(
                 dated,
                 value_fn=lambda e, k=key, gb=group_by: _entry_group_values(e, base, gb).get(k, 0.0),
-                contrib_fn=lambda e, k=key, gb=group_by: _entry_group_contributions(e, base, gb).get(k, 0.0),
             )
             rows.append({"key": key, "xirr": rate, "from_date": from_date})
         result[out_key] = rows
 
-    return result
-
-
-def attribution_metrics(
-    date_files: list[dict[str, Any]], base: str = "INR"
-) -> dict[str, Any]:
-    """Split all-time net-worth change into deposits vs market gain.
-
-    ``net_change = end - start`` decomposes into ``contributions`` (net external
-    flows recorded after the first snapshot) plus ``market_gain`` (the residual
-    attributable to market movement). ``market_gain_pct`` expresses the gain
-    against the capital actually at work (start value + contributions).
-    """
-    dated: list[tuple[date, dict[str, Any]]] = []
-    for date_file in date_files:
-        if not date_file.get("entries"):
-            continue
-        dated.append(
-            (date.fromisoformat(date_file["date"]), end_of_day_entry(date_file))
-        )
-    dated.sort(key=lambda p: p[0])
-
-    result: dict[str, Any] = {
-        "from_date": None,
-        "start_net_worth": None,
-        "end_net_worth": None,
-        "net_change": None,
-        "contributions": None,
-        "market_gain": None,
-        "market_gain_pct": None,
-    }
-    if len(dated) < 2:
-        return result
-
-    start_nw = net_worth(dated[0][1], base)
-    end_nw = net_worth(dated[-1][1], base)
-    contributions = 0.0
-    for _, entry in dated[1:]:
-        contributions += sum(
-            _entry_group_contributions(entry, base, "asset_class").values()
-        )
-
-    net_change = end_nw - start_nw
-    market_gain = net_change - contributions
-    invested = start_nw + contributions
-
-    result.update(
-        {
-            "from_date": dated[0][0].isoformat(),
-            "start_net_worth": round(start_nw, 2),
-            "end_net_worth": round(end_nw, 2),
-            "net_change": round(net_change, 2),
-            "contributions": round(contributions, 2),
-            "market_gain": round(market_gain, 2),
-            "market_gain_pct": round(market_gain / invested * 100, 2)
-            if invested > 0
-            else None,
-        }
-    )
     return result

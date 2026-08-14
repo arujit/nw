@@ -50,24 +50,13 @@ def _payload(category_extra=None, account_extra=None):
     return {"categories": [cat]}
 
 
-def test_validator_accepts_valid_asset_class_and_contribution():
-    assert validators.validate_snapshot(
-        _payload({"asset_class": "equity"}, {"contribution": -500.0})
-    ) == {}
+def test_validator_accepts_valid_asset_class():
+    assert validators.validate_snapshot(_payload({"asset_class": "equity"})) == {}
 
 
 def test_validator_rejects_bad_asset_class():
     fields = validators.validate_snapshot(_payload({"asset_class": "bogus"}))
     assert "categories[0].asset_class" in fields
-
-
-def test_validator_rejects_non_numeric_contribution():
-    fields = validators.validate_snapshot(_payload(account_extra={"contribution": "x"}))
-    assert "categories[0].accounts[0].contribution" in fields
-    fields = validators.validate_snapshot(
-        _payload(account_extra={"contribution": True})
-    )
-    assert "categories[0].accounts[0].contribution" in fields
 
 
 # --- allocation by asset class ----------------------------------------------
@@ -153,22 +142,6 @@ def test_xirr_metrics_flat_growth_matches_cagr():
     assert metrics["from_date"] == "2025-01-01"
 
 
-def test_xirr_metrics_contribution_excluded_from_return():
-    # Start 100, deposit 100 mid-period, end 200 => no market gain => ~0%.
-    files = [
-        _df("2025-01-01", [make_entry("a", "2025-01-01T18:00:00+05:30", [
-            category("Equities", [account("MF", 100, "INR", "asset")]),
-        ])]),
-        _df("2025-07-01", [make_entry("b", "2025-07-01T18:00:00+05:30", [
-            category("Equities", [account("MF", 200, "INR", "asset", )]),
-        ])]),
-    ]
-    # Add a contribution on the second snapshot.
-    files[1]["entries"][0]["categories"][0]["accounts"][0]["contribution"] = 100.0
-    metrics = analytics.xirr_metrics(files, "INR")
-    assert metrics["overall"] == pytest.approx(0.0, abs=1e-2)
-
-
 def test_xirr_metrics_single_snapshot_returns_none():
     files = [_df("2026-08-14", [make_entry("a", "2026-08-14T18:00:00+05:30", [
         category("Equities", [account("MF", 100, "INR", "asset")]),
@@ -176,34 +149,3 @@ def test_xirr_metrics_single_snapshot_returns_none():
     metrics = analytics.xirr_metrics(files, "INR")
     assert metrics["overall"] is None
     assert metrics["by_asset_class"] == []
-
-
-# --- attribution ------------------------------------------------------------
-
-
-def test_attribution_splits_contributions_from_market_gain():
-    files = [
-        _df("2025-01-01", [make_entry("a", "2025-01-01T18:00:00+05:30", [
-            category("Equities", [account("MF", 1000, "INR", "asset")]),
-        ])]),
-        _df("2025-07-01", [make_entry("b", "2025-07-01T18:00:00+05:30", [
-            category("Equities", [account("MF", 1500, "INR", "asset")]),
-        ])]),
-    ]
-    # Deposited 300 on the second snapshot; the other 200 of the +500 is market.
-    files[1]["entries"][0]["categories"][0]["accounts"][0]["contribution"] = 300.0
-    m = analytics.attribution_metrics(files, "INR")
-    assert m["net_change"] == pytest.approx(500.0)
-    assert m["contributions"] == pytest.approx(300.0)
-    assert m["market_gain"] == pytest.approx(200.0)
-    # invested = start 1000 + contributions 300 = 1300; 200/1300 ~ 15.38%
-    assert m["market_gain_pct"] == pytest.approx(15.38, abs=0.02)
-
-
-def test_attribution_single_snapshot_is_null():
-    files = [_df("2026-08-14", [make_entry("a", "2026-08-14T18:00:00+05:30", [
-        category("Equities", [account("MF", 100, "INR", "asset")]),
-    ])])]
-    m = analytics.attribution_metrics(files, "INR")
-    assert m["net_change"] is None
-    assert m["market_gain"] is None
