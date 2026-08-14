@@ -12,7 +12,7 @@ if [ -f .env ]; then
   set +a
 fi
 
-FLASK_PORT="${FLASK_PORT:-5000}"
+FLASK_PORT="${FLASK_PORT:-5001}"
 FRONTEND_PORT="${FRONTEND_PORT:-3000}"
 
 # Auto-detect the Wi-Fi/Ethernet LAN IP unless one was provided.
