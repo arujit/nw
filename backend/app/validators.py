@@ -80,6 +80,59 @@ def _validate_account(account: object, prefix: str) -> dict[str, str]:
     if acc_type not in ACCOUNT_TYPES:
         fields[f"{prefix}.type"] = "must be one of asset, liability"
 
+    if "holding" in account:
+        fields.update(_validate_holding(account.get("holding"), f"{prefix}.holding"))
+
+    return fields
+
+
+def _is_number(value: object) -> bool:
+    return (
+        not isinstance(value, bool)
+        and isinstance(value, (int, float))
+        and math.isfinite(value)
+    )
+
+
+def _validate_holding(holding: object, prefix: str) -> dict[str, str]:
+    """Validate an optional per-scheme MF holding block (spec §4 extension)."""
+    fields: dict[str, str] = {}
+    if not isinstance(holding, dict):
+        fields[prefix] = "must be an object"
+        return fields
+
+    amfi_code = holding.get("amfi_code")
+    if not isinstance(amfi_code, str):
+        fields[f"{prefix}.amfi_code"] = "must be a string"
+
+    isin = holding.get("isin")
+    if isin is not None and not isinstance(isin, str):
+        fields[f"{prefix}.isin"] = "must be a string"
+
+    folio = holding.get("folio")
+    if folio is not None and not isinstance(folio, str):
+        fields[f"{prefix}.folio"] = "must be a string"
+
+    units = holding.get("units")
+    if not _is_number(units) or units < 0:
+        fields[f"{prefix}.units"] = "must be a non-negative number"
+
+    nav = holding.get("nav")
+    if not _is_number(nav) or nav < 0:
+        fields[f"{prefix}.nav"] = "must be a non-negative number"
+
+    nav_date = holding.get("nav_date")
+    if nav_date is not None and not isinstance(nav_date, str):
+        fields[f"{prefix}.nav_date"] = "must be a string"
+
+    cost = holding.get("cost")
+    if cost is not None and not _is_number(cost):
+        fields[f"{prefix}.cost"] = "must be a number"
+
+    scheme_type = holding.get("scheme_type")
+    if scheme_type is not None and not isinstance(scheme_type, str):
+        fields[f"{prefix}.scheme_type"] = "must be a string"
+
     return fields
 
 
