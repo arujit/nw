@@ -11,6 +11,7 @@ import math
 import re
 from datetime import date, timedelta
 
+from .asset_class import ASSET_CLASSES
 from .db_io import _DATE_RE
 
 USERNAME_RE = re.compile(r"^[a-z0-9_-]+$")
@@ -80,6 +81,16 @@ def _validate_account(account: object, prefix: str) -> dict[str, str]:
     if acc_type not in ACCOUNT_TYPES:
         fields[f"{prefix}.type"] = "must be one of asset, liability"
 
+    # Optional net external cash flow since the previous snapshot (spec: XIRR).
+    # May be negative (withdrawal); absent/None defaults to 0 downstream.
+    contribution = account.get("contribution")
+    if contribution is not None and (
+        isinstance(contribution, bool)
+        or not isinstance(contribution, (int, float))
+        or not math.isfinite(contribution)
+    ):
+        fields[f"{prefix}.contribution"] = "must be a finite number"
+
     return fields
 
 
@@ -112,6 +123,13 @@ def validate_snapshot(payload: object, require_date: bool = True) -> dict[str, s
         cat_name = category.get("name")
         if not isinstance(cat_name, str) or not (1 <= len(cat_name) <= 100):
             fields[f"{cat_prefix}.name"] = "must be a non-empty string <= 100 characters"
+
+        # Optional asset-class tag; when present it must be from the fixed set.
+        asset_class = category.get("asset_class")
+        if asset_class is not None and asset_class not in ASSET_CLASSES:
+            fields[f"{cat_prefix}.asset_class"] = (
+                "must be one of " + ", ".join(ASSET_CLASSES)
+            )
 
         accounts = category.get("accounts")
         if not isinstance(accounts, list) or len(accounts) == 0:

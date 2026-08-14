@@ -127,7 +127,7 @@
 
 .accountsHead {
   display: grid;
-  grid-template-columns: 2fr 1.2fr 1.4fr 1.6fr 32px;
+  grid-template-columns: 1.8fr 1.1fr 1.1fr 1.1fr 1.3fr 32px;
   gap: 10px;
   font-size: 12px;
   text-transform: uppercase;
@@ -139,7 +139,7 @@
 
 .accountRow {
   display: grid;
-  grid-template-columns: 2fr 1.2fr 1.4fr 1.6fr 32px;
+  grid-template-columns: 1.8fr 1.1fr 1.1fr 1.1fr 1.3fr 32px;
   gap: 10px;
   align-items: start;
   padding: 8px 0;

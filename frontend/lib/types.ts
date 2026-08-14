@@ -4,16 +4,29 @@ export type Currency = "INR" | "USD";
 export type AccountType = "asset" | "liability";
 export type FxSource = "frankfurter" | "open.er-api" | "cached";
 
+export type AssetClass =
+  | "cash"
+  | "equity"
+  | "debt"
+  | "liability"
+  | "crypto"
+  | "real_estate"
+  | "commodities";
+
 export interface Account {
   name: string;
   balance: number;
   currency: Currency;
   type: AccountType;
+  // Net external cash flow since the previous snapshot (for XIRR). Optional.
+  contribution?: number;
 }
 
 export interface Category {
   name: string;
   accounts: Account[];
+  // Asset-class tag; may be absent on older snapshots (backend derives one).
+  asset_class?: AssetClass;
 }
 
 export interface Fx {
@@ -63,14 +76,36 @@ export interface TrendResponse {
   series: TrendPoint[];
 }
 
+export type GroupBy = "asset_class" | "category";
+
+// A row of the grouped trend: date + fx_cached + one numeric value per key.
+export type GroupedTrendPoint = {
+  date: string;
+  fx_cached: boolean;
+} & Record<string, number | string | boolean>;
+
+export interface GroupedTrendResponse {
+  currency: Currency;
+  group_by: GroupBy;
+  keys: string[];
+  series: GroupedTrendPoint[];
+}
+
 export interface AllocationCategory {
   name: string;
   value: number;
   pct: number | null;
 }
 
+export interface AllocationAssetClass {
+  asset_class: AssetClass;
+  value: number;
+  pct: number | null;
+}
+
 export interface AllocationAccount {
   category: string;
+  asset_class: AssetClass;
   name: string;
   value: number;
   currency_original: Currency;
@@ -84,6 +119,7 @@ export interface AllocationResponse {
   total_assets: number;
   total_liabilities: number;
   by_category: AllocationCategory[];
+  by_asset_class: AllocationAssetClass[];
   by_account: AllocationAccount[];
 }
 
@@ -102,6 +138,20 @@ export interface GrowthResponse {
   mom: GrowthMetric | null;
   yoy: GrowthMetric | null;
   all_time: AllTimeMetric | null;
+}
+
+export interface XirrItem {
+  key: string;
+  xirr: number | null;
+  from_date: string;
+}
+
+export interface XirrResponse {
+  currency: Currency;
+  overall: number | null;
+  from_date: string | null;
+  by_asset_class: XirrItem[];
+  by_category: XirrItem[];
 }
 
 export interface FxRate {

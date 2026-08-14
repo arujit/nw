@@ -7,9 +7,12 @@ import type {
   DateFile,
   Entry,
   FxRate,
+  GroupBy,
+  GroupedTrendResponse,
   GrowthResponse,
   SnapshotPayload,
   TrendResponse,
+  XirrResponse,
 } from "./types";
 
 export const API_URL =
@@ -157,6 +160,31 @@ export function getTrend(
       currency: opts.currency,
       from: opts.from,
       to: opts.to,
+    })}`,
+  );
+}
+
+export function getGroupedTrend(
+  user: string,
+  opts: { currency: Currency; group_by: GroupBy; from?: string; to?: string },
+): Promise<GroupedTrendResponse> {
+  return request<GroupedTrendResponse>(
+    `/api/users/${encodeURIComponent(user)}/analytics/trend${qs({
+      currency: opts.currency,
+      group_by: opts.group_by,
+      from: opts.from,
+      to: opts.to,
+    })}`,
+  );
+}
+
+export function getXirr(
+  user: string,
+  opts: { currency: Currency },
+): Promise<XirrResponse> {
+  return request<XirrResponse>(
+    `/api/users/${encodeURIComponent(user)}/analytics/xirr${qs({
+      currency: opts.currency,
     })}`,
   );
 }

@@ -2,16 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ApiError, getAllocation, getGrowth, getTrend } from "@/lib/api";
+import {
+  ApiError,
+  getAllocation,
+  getGrowth,
+  getTrend,
+  getXirr,
+} from "@/lib/api";
 import type {
   AllocationResponse,
   GrowthResponse,
   TrendResponse,
+  XirrResponse,
 } from "@/lib/types";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { formatMoney, formatPct } from "@/lib/format";
 import TrendChart from "@/components/charts/TrendChart";
 import AllocationChart from "@/components/charts/AllocationChart";
+import AssetClassChart from "@/components/charts/AssetClassChart";
+import XirrCard from "@/components/charts/XirrCard";
 import StatTile, { type StatTileProps } from "@/components/StatTile";
 import CurrencyExposure from "@/components/analytics/CurrencyExposure";
 import AssetsLiabilities from "@/components/analytics/AssetsLiabilities";
@@ -53,6 +62,7 @@ export default function DashboardPage({
   const [trend, setTrend] = useState<TrendResponse | null>(null);
   const [allocation, setAllocation] = useState<AllocationResponse | null>(null);
   const [growth, setGrowth] = useState<GrowthResponse | null>(null);
+  const [xirr, setXirr] = useState<XirrResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [empty, setEmpty] = useState(false);
@@ -62,12 +72,14 @@ export default function DashboardPage({
     setError(null);
     setEmpty(false);
     try {
-      const [trendRes, growthRes] = await Promise.all([
+      const [trendRes, growthRes, xirrRes] = await Promise.all([
         getTrend(user, { currency }),
         getGrowth(user, { currency }),
+        getXirr(user, { currency }),
       ]);
       setTrend(trendRes);
       setGrowth(growthRes);
+      setXirr(xirrRes);
 
       if (!trendRes.series || trendRes.series.length === 0) {
         setEmpty(true);
@@ -139,6 +151,14 @@ export default function DashboardPage({
             ? `since ${growth.all_time.from_date}`
             : undefined,
         ),
+        {
+          label: "Annualized (XIRR)",
+          value:
+            xirr && xirr.overall !== null
+              ? formatPct(xirr.overall * 100)
+              : null,
+          sub: xirr?.from_date ? `since ${xirr.from_date}` : undefined,
+        },
       ]
     : [];
 
@@ -216,12 +236,32 @@ export default function DashboardPage({
           <div className={styles.bento}>
             {trend && (
               <div className={`card ${styles.spanTrend}`}>
-                <TrendChart series={trend.series} currency={currency} />
+                <TrendChart
+                  series={trend.series}
+                  currency={currency}
+                  user={user}
+                />
               </div>
             )}
             {allocation && (
               <div className={`card ${styles.spanAlloc}`}>
                 <AllocationChart allocation={allocation} currency={currency} />
+              </div>
+            )}
+          </div>
+
+          <div className="sectionLabel">
+            Asset class <span>allocation &amp; returns</span>
+          </div>
+          <div className={styles.bento}>
+            {allocation && (
+              <div className={`card ${styles.spanAlloc}`}>
+                <AssetClassChart allocation={allocation} currency={currency} />
+              </div>
+            )}
+            {xirr && (
+              <div className={`card ${styles.spanTrend}`}>
+                <XirrCard xirr={xirr} />
               </div>
             )}
           </div>

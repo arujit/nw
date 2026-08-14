@@ -30,9 +30,20 @@ def trend(user: str):
 
     from_date = request.args.get("from")
     to_date = request.args.get("to")
+    group_by = request.args.get("group_by")
+    if group_by is not None and group_by not in ("asset_class", "category"):
+        return error_response("Validation failed", 400,
+                              fields={"group_by": "must be one of asset_class, category"})
+
     dates = db_io.list_dates(user, from_date=from_date, to_date=to_date)
     date_files = [db_io.read_date_file(user, d) for d in dates]
     date_files = [df for df in date_files if df is not None]
+
+    if group_by:
+        grouped = analytics.net_worth_series_grouped(
+            date_files, base=currency, group_by=group_by
+        )
+        return jsonify({"currency": currency, "group_by": group_by, **grouped})
 
     series = analytics.net_worth_series(date_files, base=currency)
     return jsonify({"currency": currency, "series": series})
@@ -72,4 +83,17 @@ def growth(user: str):
 
     date_files = db_io.read_all_date_files(user)
     metrics = analytics.growth_metrics(date_files, base=currency)
+    return jsonify({"currency": currency, **metrics})
+
+
+@bp.get("/users/<user>/analytics/xirr")
+def xirr(user: str):
+    if not db_io.user_exists(user):
+        return error_response("User not found", 404)
+    currency, err = _resolve_currency()
+    if err:
+        return err
+
+    date_files = db_io.read_all_date_files(user)
+    metrics = analytics.xirr_metrics(date_files, base=currency)
     return jsonify({"currency": currency, **metrics})

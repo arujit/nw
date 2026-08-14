@@ -10,12 +10,18 @@ import {
 } from "@/lib/api";
 import type {
   Account,
+  AssetClass,
   Category,
   Currency,
   FxRate,
   SnapshotPayload,
 } from "@/lib/types";
 import { formatMoney, toBase, todayISO } from "@/lib/format";
+import {
+  ASSET_CLASSES,
+  ASSET_CLASS_LABELS,
+  defaultAssetClass,
+} from "@/lib/assetClass";
 import { useCurrency } from "@/components/CurrencyProvider";
 import MoneyInput from "./MoneyInput";
 import styles from "./SnapshotForm.module.css";
@@ -26,6 +32,8 @@ interface AccountDraft {
   balance: string;
   currency: Currency;
   type: "asset" | "liability";
+  // Net external deposit/withdrawal since the previous snapshot (optional).
+  contribution: string;
 }
 
 interface CategoryDraft {
@@ -33,6 +41,10 @@ interface CategoryDraft {
   name: string;
   collapsed: boolean;
   accounts: AccountDraft[];
+  assetClass: AssetClass;
+  // While true, the asset-class auto-follows the category name; a manual pick
+  // from the dropdown pins it (sets this false).
+  assetClassAuto: boolean;
 }
 
 export interface SnapshotFormInitial {
@@ -74,27 +86,47 @@ function blankAccount(): AccountDraft {
     balance: "",
     currency: "INR",
     type: "asset",
+    contribution: "",
   };
 }
 
 function blankCategory(): CategoryDraft {
-  return { id: nextId("cat"), name: "", collapsed: false, accounts: [blankAccount()] };
+  return {
+    id: nextId("cat"),
+    name: "",
+    collapsed: false,
+    accounts: [blankAccount()],
+    assetClass: "equity",
+    assetClassAuto: true,
+  };
 }
 
 // Build editable drafts from a set of API categories (carry-forward / edit).
 function draftFromCategories(categories: Category[]): CategoryDraft[] {
-  return categories.map((c) => ({
-    id: nextId("cat"),
-    name: c.name,
-    collapsed: false,
-    accounts: c.accounts.map((a) => ({
-      id: nextId("acct"),
-      name: a.name,
-      balance: String(a.balance),
-      currency: a.currency,
-      type: a.type,
-    })),
-  }));
+  return categories.map((c) => {
+    const allLiability =
+      c.accounts.length > 0 && c.accounts.every((a) => a.type === "liability");
+    return {
+      id: nextId("cat"),
+      name: c.name,
+      collapsed: false,
+      // Explicit tag pins the class; otherwise derive from the name and keep
+      // it auto-following until the user picks.
+      assetClass: c.asset_class ?? defaultAssetClass(c.name, allLiability),
+      assetClassAuto: !c.asset_class,
+      accounts: c.accounts.map((a) => ({
+        id: nextId("acct"),
+        name: a.name,
+        balance: String(a.balance),
+        currency: a.currency,
+        type: a.type,
+        contribution:
+          a.contribution === undefined || a.contribution === null
+            ? ""
+            : String(a.contribution),
+      })),
+    };
+  });
 }
 
 function initialDrafts(initial?: SnapshotFormInitial): CategoryDraft[] {
@@ -200,6 +232,33 @@ export default function SnapshotForm({
     );
   }
 
+  // Name edits re-derive the asset-class only while it's still auto-following.
+  function onCategoryNameChange(id: string, name: string) {
+    setCategories((prev) =>
+      prev.map((c) => {
+        if (c.id !== id) return c;
+        const allLiability =
+          c.accounts.length > 0 &&
+          c.accounts.every((a) => a.type === "liability");
+        return {
+          ...c,
+          name,
+          assetClass: c.assetClassAuto
+            ? defaultAssetClass(name, allLiability)
+            : c.assetClass,
+        };
+      }),
+    );
+  }
+
+  function onAssetClassChange(id: string, assetClass: AssetClass) {
+    setCategories((prev) =>
+      prev.map((c) =>
+        c.id === id ? { ...c, assetClass, assetClassAuto: false } : c,
+      ),
+    );
+  }
+
   function updateAccount(
     catId: string,
     acctId: string,
@@ -294,6 +353,14 @@ export default function SnapshotForm({
           errs[`acct-${acct.id}-balance`] =
             "Use a positive number; the 'liability' type handles the sign.";
         }
+        // Contribution is optional, but if present must be a number
+        // (negatives allowed for withdrawals).
+        if (
+          acct.contribution.trim() !== "" &&
+          !Number.isFinite(parseFloat(acct.contribution))
+        ) {
+          errs[`acct-${acct.id}-contribution`] = "Enter a number.";
+        }
       });
     });
     setErrors(errs);
@@ -305,7 +372,10 @@ export default function SnapshotForm({
             errs[`cat-${c.id}`] ||
             errs[`cat-${c.id}-accts`] ||
             c.accounts.some(
-              (a) => errs[`acct-${a.id}-name`] || errs[`acct-${a.id}-balance`],
+              (a) =>
+                errs[`acct-${a.id}-name`] ||
+                errs[`acct-${a.id}-balance`] ||
+                errs[`acct-${a.id}-contribution`],
             );
           return hasError && c.collapsed ? { ...c, collapsed: false } : c;
         }),
@@ -321,12 +391,20 @@ export default function SnapshotForm({
 
     const payloadCategories: Category[] = categories.map((cat) => ({
       name: cat.name.trim(),
-      accounts: cat.accounts.map<Account>((acct) => ({
-        name: acct.name.trim(),
-        balance: parseFloat(acct.balance),
-        currency: acct.currency,
-        type: acct.type,
-      })),
+      asset_class: cat.assetClass,
+      accounts: cat.accounts.map<Account>((acct) => {
+        const account: Account = {
+          name: acct.name.trim(),
+          balance: parseFloat(acct.balance),
+          currency: acct.currency,
+          type: acct.type,
+        };
+        const contribution = parseFloat(acct.contribution);
+        if (acct.contribution.trim() !== "" && Number.isFinite(contribution)) {
+          account.contribution = contribution;
+        }
+        return account;
+      }),
     }));
 
     setSubmitting(true);
@@ -478,13 +556,33 @@ export default function SnapshotForm({
                   placeholder="e.g. Savings"
                   value={cat.name}
                   aria-invalid={errors[`cat-${cat.id}`] ? true : undefined}
-                  onChange={(e) =>
-                    updateCategory(cat.id, { name: e.target.value })
-                  }
+                  onChange={(e) => onCategoryNameChange(cat.id, e.target.value)}
                 />
                 {errors[`cat-${cat.id}`] && (
                   <span className={styles.error}>{errors[`cat-${cat.id}`]}</span>
                 )}
+              </div>
+              <div className={styles.field} style={{ minWidth: 150 }}>
+                <label
+                  className={styles.label}
+                  htmlFor={`cat-class-${cat.id}`}
+                >
+                  Asset class
+                </label>
+                <select
+                  id={`cat-class-${cat.id}`}
+                  className={styles.input}
+                  value={cat.assetClass}
+                  onChange={(e) =>
+                    onAssetClassChange(cat.id, e.target.value as AssetClass)
+                  }
+                >
+                  {ASSET_CLASSES.map((ac) => (
+                    <option key={ac} value={ac}>
+                      {ASSET_CLASS_LABELS[ac]}
+                    </option>
+                  ))}
+                </select>
               </div>
               {catTotal && (
                 <div className={`num ${styles.catTotal}`}>
@@ -510,6 +608,7 @@ export default function SnapshotForm({
                 <div className={styles.accountsHead}>
                   <span>Account</span>
                   <span>Balance</span>
+                  <span>Contribution</span>
                   <span>Currency</span>
                   <span>Type</span>
                   <span />
@@ -570,6 +669,24 @@ export default function SnapshotForm({
                             className={styles.error}
                           >
                             {errors[`acct-${acct.id}-balance`]}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className={styles.acctField}>
+                        <MoneyInput
+                          id={`contrib-${acct.id}`}
+                          value={acct.contribution}
+                          currency={acct.currency}
+                          placeholder="0"
+                          invalid={!!errors[`acct-${acct.id}-contribution`]}
+                          onChange={(raw) =>
+                            updateAccount(cat.id, acct.id, { contribution: raw })
+                          }
+                        />
+                        {errors[`acct-${acct.id}-contribution`] && (
+                          <span className={styles.error}>
+                            {errors[`acct-${acct.id}-contribution`]}
                           </span>
                         )}
                       </div>
